@@ -26,6 +26,31 @@ import java.util.Optional;
 
 public final class Intersections {
 
+    /**
+     * Set {@code -Dorg.neo4j.gds.core.utils.Intersections.vectorized=false} to force the scalar
+     * implementations. The Vector API path additionally requires the JVM to be started with
+     * {@code --add-modules jdk.incubator.vector}.
+     */
+    private static final boolean VECTORIZED = useVectorizedIntersections();
+
+    private static boolean useVectorizedIntersections() {
+        if (!Boolean.parseBoolean(System.getProperty(Intersections.class.getName() + ".vectorized", "true"))) {
+            return false;
+        }
+        if (ModuleLayer.boot().findModule("jdk.incubator.vector").isEmpty()) {
+            return false;
+        }
+        try {
+            return VectorizedIntersections.isSupported();
+        } catch (LinkageError e) {
+            return false;
+        }
+    }
+
+    static boolean isVectorized() {
+        return VECTORIZED;
+    }
+
     public static long intersection(LongHashSet targets1, LongHashSet targets2) {
         LongHashSet intersectionSet = new LongHashSet(targets1);
         intersectionSet.retainAll(targets2);
@@ -40,6 +65,13 @@ public final class Intersections {
 
     // assume both are sorted
     public static long intersection3(long[] targets1, long[] targets2) {
+        if (VECTORIZED) {
+            return VectorizedIntersections.intersection(targets1, targets1.length, targets2, targets2.length);
+        }
+        return scalarIntersection3(targets1, targets2);
+    }
+
+    static long scalarIntersection3(long[] targets1, long[] targets2) {
         int len2;
         if ((len2 = targets2.length) == 0) return 0;
         int off2 = 0;
@@ -60,6 +92,13 @@ public final class Intersections {
 
     // assume both arrays are sorted
     public static long intersectionArraysWithLength(long[] targets1, long[] targets2, int len1, int len2) {
+        if (VECTORIZED) {
+            return VectorizedIntersections.intersection(targets1, len1, targets2, len2);
+        }
+        return scalarIntersectionArraysWithLength(targets1, targets2, len1, len2);
+    }
+
+    static long scalarIntersectionArraysWithLength(long[] targets1, long[] targets2, int len1, int len2) {
         assert len1 <= targets1.length;
         assert len2 <= targets2.length;
         if (len2 == 0) return 0;

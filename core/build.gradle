@@ -6,6 +6,14 @@ description = 'Neo4j Graph Data Science :: Core'
 
 group = 'org.neo4j.gds'
 
+tasks.named('compileJava') {
+    options.compilerArgs += ['--add-modules', 'jdk.incubator.vector']
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.addStringOption('-add-modules', 'jdk.incubator.vector')
+}
+
 dependencies {
     annotationProcessor project(':annotations')
     annotationProcessor project(':config-generator')

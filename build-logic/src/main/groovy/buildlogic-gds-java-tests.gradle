@@ -21,6 +21,9 @@ test {
     jvmArgs += '--add-opens=jdk.compiler/com.sun.tools.javac.parser=ALL-UNNAMED'
     jvmArgs += '--add-opens=jdk.compiler/com.sun.tools.javac.tree=ALL-UNNAMED'
 
+    // Enables the Vector API code paths (e.g. org.neo4j.gds.core.utils.VectorizedIntersections).
+    jvmArgs += '--add-modules=jdk.incubator.vector'
+
     systemProperty "org.neo4j.gds.utils.GdsFeatureToggles.throwWhenUsingProgressTrackerWithoutTasks", "true"
 
     maxHeapSize = "4G"
