@@ -19,6 +19,8 @@
  */
 package org.neo4j.gds.ml.core.tensor;
 
+import org.neo4j.gds.core.utils.Intersections;
+
 import java.util.Arrays;
 
 public class FloatVector {
@@ -37,11 +39,7 @@ public class FloatVector {
     }
 
     public float innerProduct(FloatVector other) {
-        float result = 0;
-        for (int i = 0; i < data.length; i++) {
-            result += data[i] * other.data[i];
-        }
-        return result;
+        return Intersections.dotProduct(data, other.data, data.length);
     }
 
     @Override
