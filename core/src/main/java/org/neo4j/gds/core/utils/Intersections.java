@@ -26,6 +26,31 @@ import java.util.Optional;
 
 public final class Intersections {
 
+    /**
+     * Set {@code -Dorg.neo4j.gds.core.utils.Intersections.denseVectorized=false} to force the scalar
+     * implementations of the dense floating-point kernels. Vectorized reductions sum in a different
+     * order than the scalar loops, so results can differ in the last bits.
+     */
+    private static final boolean DENSE_VECTORIZED = useVectorizedDenseKernels();
+
+    private static boolean useVectorizedDenseKernels() {
+        if (!Boolean.parseBoolean(System.getProperty(Intersections.class.getName() + ".denseVectorized", "true"))) {
+            return false;
+        }
+        if (ModuleLayer.boot().findModule("jdk.incubator.vector").isEmpty()) {
+            return false;
+        }
+        try {
+            return VectorizedDenseKernels.isSupported();
+        } catch (LinkageError e) {
+            return false;
+        }
+    }
+
+    static boolean isDenseVectorized() {
+        return DENSE_VECTORIZED;
+    }
+
     public static long intersection(LongHashSet targets1, LongHashSet targets2) {
         LongHashSet intersectionSet = new LongHashSet(targets1);
         intersectionSet.retainAll(targets2);
@@ -133,6 +158,25 @@ public final class Intersections {
         return result;
     }
 
+    /**
+     * Sum of squared differences of two float arrays, accumulated in double precision.
+     */
+    public static double doubleSumSquareDelta(float[] vector1, float[] vector2, int len) {
+        if (DENSE_VECTORIZED) {
+            return VectorizedDenseKernels.doubleSumSquareDelta(vector1, vector2, len);
+        }
+        return scalarDoubleSumSquareDelta(vector1, vector2, len);
+    }
+
+    static double scalarDoubleSumSquareDelta(float[] vector1, float[] vector2, int len) {
+        double result = 0;
+        for (int i = 0; i < len; i++) {
+            double delta = (double) vector1[i] - vector2[i];
+            result += delta * delta;
+        }
+        return result;
+    }
+
     public static double[] sumSquareDeltas(double[] vector1, double[][] vector2, int len) {
         int vectors = vector2.length;
         double[] result = new double[vectors];
@@ -173,6 +217,13 @@ public final class Intersections {
     }
 
     public static double cosine(double[] vector1, double[] vector2, int len) {
+        if (DENSE_VECTORIZED) {
+            return VectorizedDenseKernels.cosine(vector1, vector2, len);
+        }
+        return scalarCosine(vector1, vector2, len);
+    }
+
+    static double scalarCosine(double[] vector1, double[] vector2, int len) {
         double dotProduct = 0D;
         double xLength = 0D;
         double yLength = 0D;
@@ -191,6 +242,13 @@ public final class Intersections {
     }
 
     public static float cosine(float[] vector1, float[] vector2, int len) {
+        if (DENSE_VECTORIZED) {
+            return VectorizedDenseKernels.cosine(vector1, vector2, len);
+        }
+        return scalarCosine(vector1, vector2, len);
+    }
+
+    static float scalarCosine(float[] vector1, float[] vector2, int len) {
         float dotProduct = 0F;
         float xLength = 0F;
         float yLength = 0F;

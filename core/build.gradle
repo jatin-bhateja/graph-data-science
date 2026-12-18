@@ -6,6 +6,19 @@ description = 'Neo4j Graph Data Science :: Core'
 
 group = 'org.neo4j.gds'
 
+tasks.named('compileJava') {
+    options.compilerArgs += ['--add-modules', 'jdk.incubator.vector']
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.addStringOption('-add-modules', 'jdk.incubator.vector')
+}
+
+// forbiddenApis scans classes inside the Gradle JVM, which cannot resolve jdk.incubator.vector.
+tasks.matching { it.name == 'forbiddenApisMain' }.configureEach {
+    exclude '**/Vectorized*.class'
+}
+
 dependencies {
     annotationProcessor project(':annotations')
     annotationProcessor project(':config-generator')
