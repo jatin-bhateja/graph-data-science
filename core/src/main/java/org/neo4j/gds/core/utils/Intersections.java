@@ -26,6 +26,31 @@ import java.util.Optional;
 
 public final class Intersections {
 
+    /**
+     * Set {@code -Dorg.neo4j.gds.core.utils.Intersections.denseVectorized=false} to force the scalar
+     * implementations of the dense floating-point kernels. Vectorized reductions sum in a different
+     * order than the scalar loops, so results can differ in the last bits.
+     */
+    private static final boolean DENSE_VECTORIZED = useVectorizedDenseKernels();
+
+    private static boolean useVectorizedDenseKernels() {
+        if (!Boolean.parseBoolean(System.getProperty(Intersections.class.getName() + ".denseVectorized", "true"))) {
+            return false;
+        }
+        if (ModuleLayer.boot().findModule("jdk.incubator.vector").isEmpty()) {
+            return false;
+        }
+        try {
+            return VectorizedDenseKernels.isSupported();
+        } catch (LinkageError e) {
+            return false;
+        }
+    }
+
+    static boolean isDenseVectorized() {
+        return DENSE_VECTORIZED;
+    }
+
     public static long intersection(LongHashSet targets1, LongHashSet targets2) {
         LongHashSet intersectionSet = new LongHashSet(targets1);
         intersectionSet.retainAll(targets2);
@@ -112,6 +137,13 @@ public final class Intersections {
         return  sumSquareDelta(vector1,vector2,vector1.length);
     }
     public static double sumSquareDelta(double[] vector1, double[] vector2, int len) {
+        if (DENSE_VECTORIZED) {
+            return VectorizedDenseKernels.sumSquareDelta(vector1, vector2, len);
+        }
+        return scalarSumSquareDelta(vector1, vector2, len);
+    }
+
+    static double scalarSumSquareDelta(double[] vector1, double[] vector2, int len) {
         double result = 0;
         for (int i = 0; i < len; i++) {
             double delta = vector1[i] - vector2[i];
@@ -125,6 +157,13 @@ public final class Intersections {
         return  sumSquareDelta(vector1,vector2,vector1.length);
     }
     public static float sumSquareDelta(float[] vector1, float[] vector2, int len) {
+        if (DENSE_VECTORIZED) {
+            return VectorizedDenseKernels.sumSquareDelta(vector1, vector2, len);
+        }
+        return scalarSumSquareDelta(vector1, vector2, len);
+    }
+
+    static float scalarSumSquareDelta(float[] vector1, float[] vector2, int len) {
         float result = 0;
         for (int i = 0; i < len; i++) {
             float delta = vector1[i] - vector2[i];
